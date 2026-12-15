@@ -1,0 +1,36 @@
+From: HynemanKan
+Subject: [PATCH] drm/meson: allow 2400-line modes for 1280x2400 mono LCDs
+
+The GXL VPU canvas hardware supports up to 8191 lines (13-bit height
+field), but the meson-drm mode_config caps max_height at 2160 and the
+DMT mode check caps vdisplay at 1920. This blocks the 1280x2400 RGB
+input used by 6.23" 4K mono LCDs (3840x2400 dots wired as 1280x2400
+RGB subpixels, monochrome backlight).
+
+Raise both limits to 2400 so such panels can be driven at native
+resolution.
+
+diff --git a/drivers/gpu/drm/meson/meson_drv.c b/drivers/gpu/drm/meson/meson_drv.c
+--- a/drivers/gpu/drm/meson/meson_drv.c
++++ b/drivers/gpu/drm/meson/meson_drv.c
+@@ -287,7 +287,7 @@
+ 	if (ret)
+ 		goto free_canvas_vd1_2;
+ 	drm->mode_config.max_width = 3840;
+-	drm->mode_config.max_height = 2160;
++	drm->mode_config.max_height = 2400;
+ 	drm->mode_config.funcs = &meson_mode_config_funcs;
+ 	drm->mode_config.helper_private	= &meson_mode_config_helpers;
+ 
+diff --git a/drivers/gpu/drm/meson/meson_venc.c b/drivers/gpu/drm/meson/meson_venc.c
+--- a/drivers/gpu/drm/meson/meson_venc.c
++++ b/drivers/gpu/drm/meson/meson_venc.c
+@@ -871,7 +871,7 @@
+ 	if (mode->hdisplay < 400 || mode->hdisplay > 1920)
+ 		return MODE_BAD_HVALUE;
+ 
+-	if (mode->vdisplay < 480 || mode->vdisplay > 1920)
++	if (mode->vdisplay < 480 || mode->vdisplay > 2400)
+ 		return MODE_BAD_VVALUE;
+ 
+ 	return MODE_OK;
